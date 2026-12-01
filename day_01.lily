@@ -1,0 +1,26 @@
+#[
+    Advent of Code 2026
+    Day 01: Dusty Shed
+]#
+
+var counts: Hash[Integer, Integer] = []
+
+for line in File.read_to_string("inputs/day_01.txt").split("\n"): {
+    if line.size() == 0: {
+        break
+    }
+
+    var id = line.parse_i().unwrap()
+
+    if counts.has_key(id): {
+        counts[id] += 1
+    else:
+        counts[id] = 1
+    }
+}
+
+var sorted = counts.keys().sort(|a, b| counts[a] - counts[b])
+
+print("Part 1: {}\nPart 2: {}".format(
+    sorted[-1] * sorted[-2] * sorted[-3], sorted[0] * sorted[1] * sorted[2]
+))
