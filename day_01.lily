@@ -6,7 +6,7 @@
 var counts: Hash[Integer, Integer] = []
 
 for line in File.read_to_string("inputs/day_01.txt").split("\n"): {
-    if line.size() == 0: {
+    if line == "": {
         break
     }
 
