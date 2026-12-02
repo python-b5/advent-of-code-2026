@@ -1,0 +1,52 @@
+#[
+    Advent of Code 2026
+    Day 02: Fulminating Farmland
+]#
+
+var program: List[Integer] = []
+
+var waypoints: Hash[Integer, Integer] = [
+    'r' => 0, 'o' => 1, 'y' => 2, 'g' => 3, 'b' => 4, 'v' => 5
+]
+
+for char in File.read_to_string("inputs/day_02.txt"): {
+    # The `+ 0` coerces `char` to an `Integer` (`Byte`s can't be `Hash` keys).
+    program.push(waypoints[char + 0])
+}
+
+var total_distance = 0
+var current_waypoint = 0
+
+var counts = [0, 0, 0, 0, 0, 0]
+
+for waypoint in program: {
+    total_distance += (
+        waypoint <= current_waypoint ? waypoint + 6 : waypoint
+    ) - current_waypoint
+
+    current_waypoint = waypoint
+    counts[waypoint] += 1
+}
+
+print("Part 1: {}".format(total_distance))
+
+total_distance = 0
+current_waypoint = 0
+
+for _ in 1...program.size(): {
+    for distance in 6...1 by -1: {
+        var waypoint = current_waypoint - distance
+        if waypoint < 0: {
+            waypoint += 6
+        }
+
+        if counts[waypoint] > 0: {
+            total_distance += distance
+            current_waypoint = waypoint
+            counts[waypoint] -= 1
+            break
+        }
+    }
+}
+
+print("Part 2: {}".format(total_distance))
