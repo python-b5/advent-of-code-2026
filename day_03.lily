@@ -1,0 +1,53 @@
+#[
+    Advent of Code 2026
+    Day 03: Foggy Forest
+]#
+
+var map = File
+    .read_to_string("inputs/day_03.txt")
+    .split("\n")
+    .map(|line| List.fill(line.size(), (|i| line[i] == '#')))
+
+var width = map[0].size()
+var height = map.size()
+
+var aligned_squares = 0
+var total_squares = 0
+
+for y, row in map: {
+    var remaining_y = height - y
+    var max_delta_y = remaining_y - 2
+
+    for x, cell in row: {
+        if !cell: {
+            continue
+        }
+
+        var max_delta_x = width - x - 1
+        for delta_y in 0...(x < max_delta_y ? x : max_delta_y): {
+            var y2 = y + delta_y
+            var x4 = x - delta_y
+
+            for delta_x in 1...max_delta_x: {
+                if delta_x >= remaining_y - delta_y: {
+                    break
+                }
+
+                var x2 = x + delta_x
+                if (
+                    map[y2][x2]
+                    && map[y2 + delta_x][x2 - delta_y]
+                    && map[y + delta_x][x4]
+                ): {
+                    if !delta_y: {
+                        aligned_squares += 1
+                    }
+
+                    total_squares += 1
+                }
+            }
+        }
+    }
+}
+
+print("Part 1: {}\nPart 2: {}".format(aligned_squares, total_squares))
