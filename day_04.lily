@@ -1,0 +1,43 @@
+#[
+    Advent of Code 2026
+    Day 04: Perilous Pier
+]#
+
+define get_instruction_count(barcode: String): Integer {
+    var size = barcode.size()
+    for length in 1...size - 1: {
+        var invalid = false
+        for i in 0...length - 1: {
+            var instruction = '?'
+            do: {
+                var new_instruction = barcode[i]
+                if new_instruction != '?': {
+                    if instruction != '?' && new_instruction != instruction: {
+                        invalid = true
+                        break
+                    }
+
+                    instruction = new_instruction
+                }
+
+                i += length
+            } while i < size
+
+            if invalid: {
+                break
+            }
+        }
+
+        if !invalid: {
+            return length
+        }
+    }
+
+    return size
+}
+
+var barcodes = File.read_to_string("inputs/day_04.txt").split("\n")
+print("Part 1: {}\nPart 2: {}".format(
+    barcodes.fold(0, (|sum, barcode| sum + get_instruction_count(barcode))),
+    get_instruction_count(barcodes.join())
+))
