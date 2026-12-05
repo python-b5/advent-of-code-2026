@@ -1,0 +1,118 @@
+#[
+    Advent of Code 2026
+    Day 05: Rhythmic Factory
+]#
+
+define octal(value: Integer): Integer {
+    if value >= 4096: {
+        return value
+    }
+
+    var new_value = 0
+    var multiplier = 1
+
+    do: {
+        var digit = value % 8
+        value /= 8
+        new_value += digit * multiplier
+        multiplier *= 10
+    } while value
+
+    return new_value
+}
+
+define backspace(value: Integer): Integer {
+    return value / 10
+}
+
+define parse_button(string: String): Function(Integer => Integer) {
+    if string == "[oct]": {
+        return octal
+    }
+
+    if string == "[bksp]": {
+        return backspace
+    }
+
+    var second_char = string[1]
+
+    if second_char == '*': {
+        var multiplier = string[2] - '0'
+        return (|value|
+            var new_value = value * multiplier
+
+            if new_value >= 10000: {
+                return value
+            }
+
+            new_value
+        )
+    }
+
+    if second_char == '/': {
+        var divisor = string[2] - '0'
+        return (|value| value / divisor)
+    }
+
+    if string.size() == 6: {
+        var old = string[1] - '0'
+        var new = string[4] - '0'
+
+        return (|value|
+            var new_value = 0
+            var multiplier = 1
+
+            do: {
+                var digit = value % 10
+                value /= 10
+
+                if digit == old: {
+                    digit = new
+                }
+
+                new_value += digit * multiplier
+                multiplier *= 10
+            } while value
+
+            new_value
+        )
+    }
+
+    var addend = string[1] - '0'
+    return (|value| (value >= 1000 ? value : value * 10 + addend))
+}
+
+var buttons = File
+    .read_to_string("inputs/day_05.txt")
+    .split(" ")
+    .map(parse_button)
+
+var queue = [<[0, 0]>]
+var seen: Hash[Integer, Unit] = []
+
+var sum_max_3 = 0
+var sum_unlimited = 0
+
+while queue: {
+    var node = queue.shift()
+    var value = node[0]
+    var depth = node[1]
+
+    for button in buttons: {
+        var new_value = button(value)
+        if new_value == value || seen.has_key(new_value): {
+            continue
+        }
+
+        queue.push(<[new_value, depth + 1]>)
+        seen[new_value] = unit
+
+        if depth < 3: {
+            sum_max_3 += new_value
+        }
+
+        sum_unlimited += new_value
+    }
+}
+
+print("Part 1: {}\nPart 2: {}".format(sum_max_3, sum_unlimited))
