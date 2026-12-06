@@ -130,23 +130,15 @@ for y in 0...size - 1: {
     row = grid[y]
     for x in 0...size - 1: {
         var id = row[x]
-
         if id == 1: {
             x1 = x
             y1 = y
-            break
-        }
-
-        if id == 2: {
+        elif id == 2:
             x2 = x
             y2 = y
-            break
-        }
-
-        if id == TARGET_ID: {
+        elif id == TARGET_ID:
             x3 = x
             y3 = y
-            break
         }
     }
 }
