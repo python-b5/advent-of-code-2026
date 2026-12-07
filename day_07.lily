@@ -1,0 +1,142 @@
+#[
+    Advent of Code 2026
+    Day 07: Lava Flows
+]#
+
+enum Instruction {
+    Absolute(String, Integer, Integer),
+    Relative(String, String, Integer, Integer),
+    Between(String, String, String)
+}
+
+var instructions: List[Instruction] = []
+
+var location_column_indices: Hash[String, Integer] = []
+var width = 0
+
+define add_location(location: String) {
+    if !location_column_indices.has_key(location): {
+        location_column_indices[location] = width
+        width += 1
+    }
+}
+
+for line in File.read_to_string("inputs/day_07.txt").split("\n"): {
+    var words = line.split(" ")
+    var third_word = words[2]
+
+    if third_word == "at": {
+        var location = words[0]
+        var parts = words[3].split(",")
+
+        instructions.push(.Absolute(
+            location, parts[0].parse_i().unwrap(), parts[1].parse_i().unwrap()
+        ))
+
+        add_location(location)
+    elif third_word == "between":
+        var middle = words[0], start = words[3], end = words[5]
+        instructions.push(.Between(middle, start, end))
+        add_location(middle)
+        add_location(start)
+        add_location(end)
+    else:
+        var to = words[0], from = words[4]
+        var parts = third_word.split(",")
+
+        instructions.push(.Relative(
+            to, from, parts[0].parse_i().unwrap(), parts[1].parse_i().unwrap()
+        ))
+
+        add_location(to)
+        add_location(from)
+    }
+}
+
+var matrix = instructions.map(|instruction|
+    var row = List.repeat(width + 2, 0.0)
+
+    match instruction: {
+        case Absolute(location, x, y):
+            row[location_column_indices[location]] = 1.0
+            row[-2] = x.to_d()
+            row[-1] = y.to_d()
+        case Relative(to, from, delta_x, delta_y):
+            row[location_column_indices[to]] = 1.0
+            row[location_column_indices[from]] = -1.0
+            row[-2] = delta_x.to_d()
+            row[-1] = delta_y.to_d()
+        case Between(middle, start, end):
+            row[location_column_indices[middle]] = 2.0
+            row[location_column_indices[start]] = -1.0
+            row[location_column_indices[end]] = -1.0
+    }
+
+    row
+)
+
+var height = matrix.size()
+
+var row_index = 0
+var pivot_column_indices: List[Integer] = []
+
+for column_index in 0...width - 1: {
+    var pivot_row_index = -1
+
+    for i in row_index...height - 1: {
+        if matrix[i][column_index]: {
+            pivot_row_index = i
+            break
+        }
+    }
+
+    if pivot_row_index == -1: {
+        continue
+    }
+
+    var pivot_row = matrix[pivot_row_index]
+    matrix[pivot_row_index] = matrix[row_index]
+    matrix[row_index] = pivot_row
+
+    row_index += 1
+    for i in row_index...height - 1: {
+        var row = matrix[i]
+        var value = row[column_index]
+
+        if value: {
+            var pivot_value = pivot_row[column_index]
+            for j in column_index...width + 1: {
+                row[j] = row[j] * pivot_value - pivot_row[j] * value
+            }
+        }
+    }
+
+    pivot_column_indices.push(column_index)
+}
+
+var solution = List.fill(width, (|_| <[0.0, 0.0]>))
+for i in pivot_column_indices.size() - 1...0 by -1: {
+    var column_index = pivot_column_indices[i]
+
+    var row = matrix[i]
+    var x = row[width]
+    var y = row[width + 1]
+
+    for j in column_index + 1...width - 1: {
+        var coefficient = row[j]
+        if coefficient: {
+            var coordinates = solution[j]
+            x -= coefficient * coordinates[0]
+            y -= coefficient * coordinates[1]
+        }
+    }
+
+    var coefficient = row[column_index]
+    solution[column_index] = <[x / coefficient, y / coefficient]>
+}
+
+var coordinates = solution[location_column_indices["SHOVEL"]]
+print("Part 1: {},{}".format(coordinates[0], coordinates[1]))
+
+coordinates = solution[location_column_indices["X"]]
+print("Part 2: {},{}".format(coordinates[0], coordinates[1]))
