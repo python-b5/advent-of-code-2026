@@ -32,4 +32,4 @@ for i in start + 100000000000000...end + 100000000000000: {
     stdout.write(find_letter(i))
 }
 
-stdout.write("\n")
+stdout.write('\n')
