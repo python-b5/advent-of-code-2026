@@ -1,0 +1,131 @@
+#[
+    Advent of Code 2026
+    Day 10: Icy Expanse
+]#
+
+import (Heap) heap
+
+define heuristic(positions: List[Integer], distances: List[Integer]): Integer {
+    var max_distance = 0
+
+    for position in positions: {
+        var distance = distances[position]
+        if distance > max_distance: {
+            max_distance = distance
+        }
+    }
+
+    return max_distance
+}
+
+define hash_positions(positions: List[Integer], size: Integer): Integer {
+    var hash = 0
+
+    for position in positions: {
+        hash = hash * size + position
+    }
+
+    return hash
+}
+
+var product_individual = 1
+var product_broadcast = 1
+
+for region in File.read_to_string("inputs/day_10.txt").split("\n\n"): {
+    var lines = region.split("\n")
+    var width = lines[0].size()
+    var height = lines.size()
+    var size = width * height
+    region = lines.join()
+
+    var robots: List[Integer] = []
+
+    var distances = List.repeat(size, -1)
+    var queue: List[Integer] = []
+
+    for y in 0...height - 1: {
+        var base_position = y * width
+        for x in 0...width - 1: {
+            var position = base_position + x
+            var char = region[position]
+
+            if char == '@': {
+                robots.push(position)
+            elif char == 'S':
+                distances[position] = 0
+                queue.push(position)
+            }
+        }
+    }
+
+    while queue: {
+        var position = queue.shift()
+        var distance = distances[position] + 1
+
+        for new_position in [
+            position - 1, position + 1, position - width, position + width
+        ]: {
+            if region[new_position] != '#' && distances[new_position] == -1: {
+                distances[new_position] = distance
+                queue.push(new_position)
+            }
+        }
+    }
+
+    product_individual *= robots.fold(0, (|sum, position|
+        sum + distances[position]
+    ))
+
+    var heap: Heap[Tuple[List[Integer], Integer, Integer]] = Heap(|a, b|
+        a[2] < b[2]
+    )
+
+    heap.push(<[robots, 0, heuristic(robots, distances)]>)
+    var seen: Hash[Integer, Unit] = []
+
+    while heap.size(): {
+        var node = heap.pop()
+        var positions = node[0]
+        var g = node[1]
+
+        # If `g == f`, then the heuristic (distance to a shelter) is zero.
+        if g == node[2]: {
+            product_broadcast *= g
+            break
+        }
+
+        var key = hash_positions(positions, size)
+
+        if seen.has_key(key): {
+            continue
+        }
+
+        seen[key] = unit
+
+        g += 1
+        for delta in [-1, 1, -width, width]: {
+            var new_positions = positions.map(|position| position + delta)
+
+            var any_movement = false
+            for i, position in new_positions: {
+                if region[position] == '#': {
+                    new_positions[i] = positions[i]
+                else:
+                    any_movement = true
+                }
+            }
+
+            if !any_movement: {
+                continue
+            }
+
+            if !seen.has_key(hash_positions(new_positions, size)): {
+                heap.push(<[
+                    new_positions, g, g + heuristic(new_positions, distances)
+                ]>)
+            }
+        }
+    }
+}
+
+print("Part 1: {}\nPart 2: {}".format(product_individual, product_broadcast))
