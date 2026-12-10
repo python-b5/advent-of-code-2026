@@ -1,0 +1,248 @@
+#[
+    Advent of Code 2026
+    Day 09: Peaceful Parlor
+]#
+
+constant LEFT = 1, RIGHT = 2, UP = 4, DOWN = 8
+
+var lines = File.read_to_string("inputs/day_09.txt").split("\n")
+var width = lines[0].size()
+var height = lines.size()
+var board = lines.join().to_bytestring()
+
+var parents = List.fill(width * height, (|i| i))
+
+define find(x: Integer): Integer {
+    var parent = parents[x]
+    while parent != x: {
+        var new_parent = parents[parent]
+        parents[x] = new_parent
+        x = new_parent
+        parent = parents[x]
+    }
+
+    return x
+}
+
+define union(x: Integer, y: Integer) {
+    x = find(x)
+    y = find(y)
+
+    if x != y: {
+        parents[y] = x
+    }
+}
+
+var damaged_traces = 0
+
+var directions = [
+    '|' => UP | DOWN,
+    '-' => LEFT | RIGHT,
+    'F' => RIGHT | DOWN,
+    '7' => LEFT | DOWN,
+    'L' => RIGHT | UP,
+    'J' => LEFT | UP
+]
+
+for y in 0...height - 1: {
+    var base_position = y * width
+    for x in 0...width - 1: {
+        var position = base_position + x
+        var char = board[position]
+
+        if char == '.': {
+            damaged_traces += 1
+            continue
+        }
+
+        if char == '#': {
+            continue
+        }
+
+        var mask = directions[char]
+
+        if mask & LEFT && x > 0: {
+            union(position, position - 1)
+        }
+
+        if mask & RIGHT && x < width - 1: {
+            union(position, position + 1)
+        }
+
+        if mask & UP && y > 0: {
+            union(position, position - width)
+        }
+
+        if mask & DOWN && y < height - 1: {
+            union(position, position + width)
+        }
+    }
+}
+
+var traces = [
+    UP | DOWN => '|',
+    LEFT | RIGHT => '-',
+    RIGHT | DOWN => 'F',
+    LEFT | DOWN => '7',
+    RIGHT | UP => 'L',
+    LEFT | UP => 'J'
+]
+
+define maybe_set_trace(position: Integer, mask: Integer): Boolean {
+    with traces.get(mask) as Some(trace): {
+        board[position] = trace
+    else:
+        return false
+    }
+
+    if mask & LEFT: {
+        union(position, position - 1)
+    }
+
+    if mask & RIGHT: {
+        union(position, position + 1)
+    }
+
+    if mask & UP: {
+        union(position, position - width)
+    }
+
+    if mask & DOWN: {
+        union(position, position + width)
+    }
+
+    damaged_traces -= 1
+    return true
+}
+
+var base_print_times = [
+    '|' => 2, '-' => 3, 'F' => 5, '7' => 7, 'L' => 11, 'J' => 13
+]
+
+define get_total_print_time: Integer {
+    var total_print_time = 0
+
+    for y in 0...height - 1: {
+        var base_position = y * width
+        var base_position_factor = 1 + y
+
+        for x in 0...width - 1: {
+            with base_print_times.get(board[base_position + x]) as Some(
+                base_print_time
+            ): {
+                total_print_time += base_print_time * (
+                    base_position_factor + x * 1000
+                )
+            }
+        }
+    }
+
+    return total_print_time
+}
+
+var deduced_all_unambiguous_traces = false
+
+while true: {
+    var deduced_any = false
+
+    for y in 0...height - 1: {
+        var base_position = y * width
+        for x in 0...width - 1: {
+            var position = base_position + x
+
+            if board[position] != '.': {
+                continue
+            }
+
+            var left_char = (x > 0 ? board[position - 1] : '#')
+            var right_char = (x < width - 1 ? board[position + 1] : '#')
+            var up_char = (y > 0 ? board[position - width] : '#')
+            var down_char = (y < height - 1 ? board[position + width] : '#')
+
+            var must_connect = 0
+
+            if left_char == '-' || left_char == 'F' || left_char == 'L': {
+                must_connect |= LEFT
+            }
+
+            if right_char == '-' || right_char == '7' || right_char == 'J': {
+                must_connect |= RIGHT
+            }
+
+            if up_char == '|' || up_char == 'F' || up_char == '7': {
+                must_connect |= UP
+            }
+
+            if down_char == '|' || down_char == 'L' || down_char == 'J': {
+                must_connect |= DOWN
+            }
+
+            if maybe_set_trace(position, must_connect): {
+                deduced_any = true
+                continue
+            }
+
+            var can_connect = must_connect
+
+            if left_char == '.': {
+                can_connect |= LEFT
+            }
+
+            if right_char == '.': {
+                can_connect |= RIGHT
+            }
+
+            if up_char == '.': {
+                can_connect |= UP
+            }
+
+            if down_char == '.': {
+                can_connect |= DOWN
+            }
+
+            if maybe_set_trace(position, can_connect): {
+                deduced_any = true
+                continue
+            }
+
+            if damaged_traces == 1 || !deduced_all_unambiguous_traces: {
+                continue
+            }
+
+            var parent = find(position)
+
+            if left_char == '.' && parent == find(position - 1): {
+                can_connect &= ~LEFT
+            }
+
+            if right_char == '.' && parent == find(position + 1): {
+                can_connect &= ~RIGHT
+            }
+
+            if up_char == '.' && parent == find(position - width): {
+                can_connect &= ~UP
+            }
+
+            if down_char == '.' && parent == find(position + width): {
+                can_connect &= ~DOWN
+            }
+
+            if maybe_set_trace(position, can_connect): {
+                deduced_any = true
+            }
+        }
+    }
+
+    if deduced_any: {
+        continue
+    }
+
+    if deduced_all_unambiguous_traces: {
+        break
+    }
+
+    print("Part 1: {}".format(get_total_print_time()))
+    deduced_all_unambiguous_traces = true
+}
+
+print("Part 2: {}".format(get_total_print_time()))
