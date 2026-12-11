@@ -1,0 +1,147 @@
+#[
+    Advent of Code 2026
+    Day 11: Sprawling Warehouse
+]#
+
+enum Instruction {
+    AddTo(Integer),
+    SubtractFrom(Integer)
+}
+
+enum Condition {
+    None,
+    LessThan(Integer),
+    GreaterThan(Integer)
+}
+
+var program: List[Tuple[Instruction, Condition]] = []
+for line in File.read_to_string("inputs/day_11.txt").split("\n"): {
+    var words = line.slice(6).split(" ")
+
+    var instruction: Instruction = (
+        words[1] == "+"
+        ? .AddTo(words[2].parse_i().unwrap())
+        : .SubtractFrom(words[0].parse_i().unwrap())
+    )
+
+    var condition = Condition.None
+    if words.size() == 7: {
+        var value = words[6].parse_i().unwrap()
+        condition = (words[5] == "<" ? .LessThan(value) : .GreaterThan(value))
+    }
+
+    program.push(<[instruction, condition]>)
+}
+
+var acc = 2026
+for tuple in program: {
+    match tuple[1]: {
+        case LessThan(value):
+            if acc >= value: {
+                continue
+            }
+        case GreaterThan(value):
+            if acc <= value: {
+                continue
+            }
+        else:
+            # Do nothing.
+    }
+
+    match tuple[0]: {
+        case AddTo(value):
+            acc += value
+        case SubtractFrom(value):
+            acc = value - acc
+    }
+}
+
+print("Part 1: {}".format(acc))
+
+var starts = [2026], ends = [2026]
+var new_starts: List[Integer] = [], new_ends: List[Integer] = []
+
+for i in program.size() - 1...0 by -1: {
+    var tuple = program[i]
+    var instruction = tuple[0]
+    var condition = tuple[1]
+
+    new_starts.clear()
+    new_ends.clear()
+
+    for j, start in starts: {
+        var end = ends[j]
+        var transformed_start = 0, transformed_end = 0
+
+        match instruction: {
+            case AddTo(value):
+                transformed_start = start - value
+                transformed_end = end - value
+            case SubtractFrom(value):
+                transformed_start = value - end
+                transformed_end = value - start
+        }
+
+        match condition: {
+            case LessThan(value):
+                if value <= transformed_end: {
+                    transformed_end = value - 1
+                }
+
+                if value > start: {
+                    start = value
+                }
+
+                if start <= end: {
+                    new_starts.push(start)
+                    new_ends.push(end)
+                }
+            case GreaterThan(value):
+                if value >= transformed_start: {
+                    transformed_start = value + 1
+                }
+
+                if value < end: {
+                    end = value
+                }
+
+                if start <= end: {
+                    new_starts.push(start)
+                    new_ends.push(end)
+                }
+            else:
+                # Do nothing.
+        }
+
+        if transformed_start <= transformed_end: {
+            new_starts.push(transformed_start)
+            new_ends.push(transformed_end)
+        }
+    }
+
+    starts.clear()
+    ends.clear()
+
+    new_ends = new_ends.sort()
+    for j, start in new_starts.sort(): {
+        var end = new_ends[j]
+
+        if starts: {
+            var previous_end = ends[-1]
+            if start <= previous_end + 1: {
+                ends[-1] = (previous_end > end ? previous_end : end)
+                continue
+            }
+        }
+
+        starts.push(start)
+        ends.push(end)
+    }
+}
+
+var sum = 0
+for i, start in starts: {
+    sum += ends[i] - start + 1
+}
+
+print("Part 2: {}".format(sum))
