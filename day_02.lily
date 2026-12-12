@@ -5,13 +5,9 @@
 
 var program: List[Integer] = []
 
-var waypoints: Hash[Integer, Integer] = [
-    'r' => 0, 'o' => 1, 'y' => 2, 'g' => 3, 'b' => 4, 'v' => 5
-]
-
+var waypoints = ['r' => 0, 'o' => 1, 'y' => 2, 'g' => 3, 'b' => 4, 'v' => 5]
 for char in File.read_to_string("inputs/day_02.txt"): {
-    # The `+ 0` coerces `char` to an `Integer` (`Byte`s can't be `Hash` keys).
-    program.push(waypoints[char + 0])
+    program.push(waypoints[char])
 }
 
 var total_distance = 0
