@@ -1,0 +1,201 @@
+#[
+    Advent of Code 2026
+    Day 12: Unfathomable Workshop
+]#
+
+import math
+import (Heap) heap
+
+# We could use a value `enum` for these, but the strict typing of those is
+# inconvenient for the ways we use these directions, so we'd be using `Integer`
+# most of the time anyway.
+constant LEFT = 0, RIGHT = 1, UP = 2, DOWN = 3
+
+define hash_directions(a: Integer, b: Integer): Integer {
+    return (a < b ? a << 3 | b : b << 3 | a)
+}
+
+var size = -1, max_position = -1
+var side_positions: Hash[Integer, Integer] = []
+
+var recursive_rooms: Hash[Byte, String] = []
+var mundane_rooms: Hash[Byte, String] = []
+var mundane_lengths: Hash[Byte, Hash[Integer, Integer]] = []
+
+for string in File.read_to_string("inputs/day_12.txt").split("\n\n\n"): {
+    var parts = string.split("\n\n")
+    var name = parts[0][6]
+
+    var recursive_room = parts[1].replace("\n", "")
+    recursive_rooms[name] = recursive_room
+
+    if size == -1: {
+        var recursive_room_size = recursive_room.size()
+        size = math.sqrt(recursive_room_size.to_d()).to_i()
+        max_position = recursive_room_size - 1
+
+        var up = size / 2
+        var left = size * up
+        var max_dimension = size - 1
+
+        side_positions[0] = left
+        side_positions[1] = left + max_dimension
+        side_positions[2] = up
+        side_positions[3] = up + size * max_dimension
+    }
+
+    var mundane_room = parts[2].replace("\n", "")
+    mundane_rooms[name] = mundane_room
+
+    var lengths: Hash[Integer, Integer] = []
+    mundane_lengths[name] = lengths
+
+    for side in LEFT...UP: {
+        var targets: List[Tuple[Integer, Integer]] = []
+        for target_side in LEFT...DOWN: {
+            if target_side == side: {
+                continue
+            }
+
+            var hash = hash_directions(side, target_side)
+            if !lengths.has_key(hash): {
+                targets.push(<[side_positions[target_side], hash]>)
+            }
+        }
+
+        var position = side_positions[side]
+        var queue = [<[position, 0]>]
+        var seen: Hash[Integer, Unit] = [position => unit]
+
+        while queue: {
+            var node = queue.shift()
+            position = node[0]
+            var length = node[1]
+
+            var reached_target = false
+            for i, target in targets: {
+                if position == target[0]: {
+                    lengths[target[1]] = length
+                    targets.delete_at(i)
+                    reached_target = true
+                    break
+                }
+            }
+
+            if reached_target && !targets.size(): {
+                break
+            }
+
+            length += 1
+            for new_position in [
+                position - 1, position + 1, position - size, position + size
+            ]: {
+                if (
+                    new_position >= 0
+                    && new_position <= max_position
+                    && mundane_room[new_position] != '#'
+                    && !seen.has_key(new_position)
+                ): {
+                    queue.push(<[new_position, length]>)
+                    seen[new_position] = unit
+                }
+            }
+        }
+    }
+}
+
+var recursive_lengths = [mundane_lengths]
+
+for i in 1...9: {
+    var level: Hash[Byte, Hash[Integer, Integer]] = []
+    recursive_lengths.push(level)
+
+    var previous_level = recursive_lengths[i - 1]
+
+    recursive_rooms.each_pair(|name, room|
+        var lengths: Hash[Integer, Integer] = []
+        level[name] = lengths
+
+        for side in LEFT...UP: {
+            var targets: List[Tuple[Integer, Integer, Integer]] = []
+            for target_side in LEFT...DOWN: {
+                if target_side == side: {
+                    continue
+                }
+
+                var hash = hash_directions(side, target_side)
+                if !lengths.has_key(hash): {
+                    targets.push(<[
+                        side_positions[target_side], target_side, hash
+                    ]>)
+                }
+            }
+
+            var heap: Heap[Tuple[Integer, Integer, Integer]] = Heap(|a, b|
+                a[2] < b[2]
+            )
+
+            var position = side_positions[side]
+            heap.push(<[position, side, 0]>)
+            var seen: Hash[Integer, Unit] = [position << 3 | side => unit]
+
+            while heap.size(): {
+                var node = heap.pop()
+                position = node[0]
+                side = node[1]
+                var length = node[2]
+
+                var previous_lengths = previous_level[room[position]]
+
+                var reached_target = false
+                for j, target in targets: {
+                    if position != target[0]: {
+                        continue
+                    }
+
+                    with previous_lengths.get(hash_directions(
+                        side, target[1]
+                    )) as Some(previous_length): {
+                        lengths[target[2]] = length + previous_length
+                        targets.delete_at(j)
+                        reached_target = true
+                        break
+                    }
+                }
+
+                if reached_target && !targets.size(): {
+                    break
+                }
+
+                for j, new_position in [
+                    position - 1, position + 1, position - size, position + size
+                ]: {
+                    if new_position < 0 || new_position > max_position: {
+                        continue
+                    }
+
+                    var new_side = j ^ 1
+                    var hash = new_position << 3 | new_side
+
+                    if seen.has_key(hash): {
+                        continue
+                    }
+
+                    with previous_lengths.get(hash_directions(side, j)) as Some(
+                        previous_length
+                    ): {
+                        heap.push(<[
+                            new_position, new_side, length + previous_length + 1
+                        ]>)
+
+                        seen[hash] = unit
+                    }
+                }
+            }
+        }
+    )
+}
+
+print("Part 1: {}".format(
+    recursive_lengths[-1]['T'][hash_directions(LEFT, RIGHT)]
+))
